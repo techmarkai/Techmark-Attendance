@@ -1,4 +1,4 @@
-"""Services. Reports and exports are admin-only and audited.
+"""Services. All are audited or read-only; all but generate_report are admin-only.
 
 No service writes to the camera. No service deals in customer identity.
 """
@@ -6,6 +6,7 @@ No service writes to the camera. No service deals in customer identity.
 from __future__ import annotations
 
 import logging
+from base64 import b64encode
 from datetime import date as Date
 
 import voluptuous as vol
@@ -52,6 +53,7 @@ REPORT_SCHEMA = vol.Schema(
             ["daily_presence", "monthly_presence", "camera_statistics"]
         ),
         vol.Optional("date"): cv.date,
+        vol.Optional("include_file", default=False): cv.boolean,
     }
 )
 EXPORT_SCHEMA = vol.Schema({vol.Required("start"): cv.date, vol.Required("end"): cv.date})
@@ -100,7 +102,8 @@ def async_register_services(hass: HomeAssistant) -> None:
         )
 
     async def generate_report(call: ServiceCall) -> ServiceResponse:
-        await _require_admin(hass, call)
+        # Open to every signed-in user by owner decision (2026-12-13), so the
+        # showroom dashboard account can use it. Still audited with the user id.
         coordinator = _coordinator(hass)
         kind = call.data["kind"]
         day: Date = call.data.get("date") or dt_util.now().date()
@@ -147,7 +150,13 @@ def async_register_services(hass: HomeAssistant) -> None:
             None,
         )
         _LOGGER.info("wrote %s", path)
-        return {"path": str(path), "kind": kind}
+        result = {"path": str(path), "kind": kind, "filename": path.name}
+        if call.data["include_file"]:
+            # Returned to the signed-in caller so a dashboard can save it; the
+            # report directory itself is never served over HTTP.
+            content = await hass.async_add_executor_job(path.read_bytes)
+            result["content"] = b64encode(content).decode("ascii")
+        return result
 
     async def export_presence(call: ServiceCall) -> ServiceResponse:
         await _require_admin(hass, call)

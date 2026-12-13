@@ -23,7 +23,8 @@ Status: **implemented, not deployed.** 131 unit tests pass. Installation has not
 - **Calendar configuration in the UI**: working days (default Saturday to Thursday) per company and
   per employee, public and company holidays,
   leave categories and approved leave. No code editing.
-- **Excel and CSV reports**, admin-only, with per-employee monthly sheets.
+- **Excel and CSV reports** with per-employee monthly sheets.
+- **A dashboard card** that creates the Excel reports and downloads them to the computer in use.
 
 ## What it deliberately does NOT do
 
@@ -84,12 +85,24 @@ and never presented as verified fact.
 
 | Service | Purpose |
 |---|---|
-| `generate_report` | Daily or monthly presence workbook, or a camera-statistics workbook |
+| `generate_report` | Daily or monthly presence workbook, or a camera-statistics workbook. `include_file: true` also returns the file (base64) |
 | `export_presence` | Recognised-presence CSV for a date range |
 | `recalculate` | Re-derive a past period; audited; never alters raw events |
 | `list_libraries` | Read-only camera face-library summary |
 
-All are admin-only and audited. None writes to the camera.
+`generate_report` is open to every signed-in user; the others are admin-only. Report, export and
+recalculation calls are audited. None writes to the camera.
+
+## Dashboard card
+
+The card is included; there is no separate resource to add. Put this on a dashboard:
+
+```yaml
+type: custom:attendance-report-card
+title: Attendance reports  # optional
+```
+
+Any signed-in user can use it, including a shared dashboard account.
 
 ## Security
 

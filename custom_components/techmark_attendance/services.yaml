@@ -1,7 +1,7 @@
 generate_report:
   name: Generate report
   description: >-
-    Write an Excel report. Admin only. Presence figures are recognition-based
+    Write an Excel report. Available to every signed-in user. Presence figures are recognition-based
     and are not verified attendance; camera statistics include employees.
   fields:
     kind:
@@ -21,6 +21,11 @@ generate_report:
       description: Any date inside the period. Defaults to today.
       selector:
         date:
+    include_file:
+      name: Include file
+      description: Return the workbook in the response (base64) so a dashboard can download it.
+      selector:
+        boolean:
 
 export_presence:
   name: Export presence CSV

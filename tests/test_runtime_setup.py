@@ -450,3 +450,54 @@ async def test_face_verified_never_exceeds_the_deduplicated_count(
     assert verified.state == "10"
     assert int(verified.state) <= int(unique.state)
     assert unique.attributes["without_face"] == 3
+
+
+# --- report download ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "kind", ["daily_presence", "monthly_presence", "camera_statistics"]
+)
+async def test_generate_report_returns_the_workbook_on_request(
+    hass: HomeAssistant, kind: str
+) -> None:
+    from base64 import b64decode
+    from io import BytesIO
+    from pathlib import Path
+
+    from openpyxl import load_workbook
+
+    await setup_integration(hass)
+
+    async def generate(**extra):
+        return await hass.services.async_call(
+            DOMAIN, "generate_report", {"kind": kind, **extra},
+            blocking=True, return_response=True,
+        )
+
+    assert "content" not in await generate()
+    result = await generate(include_file=True)
+    assert result["filename"] == Path(result["path"]).name
+    assert load_workbook(BytesIO(b64decode(result["content"]))).sheetnames
+
+
+async def test_only_generate_report_is_open_to_non_admins(
+    hass: HomeAssistant, hass_read_only_user
+) -> None:
+    from homeassistant.core import Context
+    from homeassistant.exceptions import Unauthorized
+
+    await setup_integration(hass)
+    context = Context(user_id=hass_read_only_user.id)
+    result = await hass.services.async_call(
+        DOMAIN, "generate_report",
+        {"kind": "daily_presence", "include_file": True},
+        blocking=True, return_response=True, context=context,
+    )
+    assert result["content"]
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            DOMAIN, "export_presence",
+            {"start": "2026-12-01", "end": "2026-12-02"},
+            blocking=True, return_response=True, context=context,
+        )

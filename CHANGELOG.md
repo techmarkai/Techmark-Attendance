@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.5.0 - 2026-12-13
+
+### Added
+
+- **Attendance reports dashboard card**, shipped with the integration and loaded
+  automatically. Add `type: custom:attendance-report-card` to any dashboard:
+  pick a date, press Daily, Monthly or Camera, and the workbook downloads.
+- `generate_report` takes `include_file`. When set, the response also carries
+  the workbook as base64 in `content`, so a dashboard card can save it on the
+  computer it is opened on. The report directory is never served over HTTP.
+  The response now always includes `filename`.
+
+### Changed
+
+- `generate_report` is available to every signed-in Home Assistant user, not
+  only administrators, so a shared dashboard account can use it. Anyone with a
+  login can therefore read the presence reports. Every call is still audited
+  with the user id. `export_presence`, `recalculate` and `list_libraries`
+  remain admin-only.
+
 ## 0.4.0 - 2026-11-21
 
 ### Added

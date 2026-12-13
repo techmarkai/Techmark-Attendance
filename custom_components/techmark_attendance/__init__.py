@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.httpx_client import get_async_client
+from homeassistant.loader import async_get_integration
 
-from .const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
+from .const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, DOMAIN
 from .coordinator import TechmarkCoordinator
 from .isapi import AuthError, CameraError, HikClient
 from .services import async_register_services
@@ -18,6 +20,8 @@ from .services import async_register_services
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
+
+CARD_URL = f"/{DOMAIN}/attendance-report-card.js"
 
 type TechmarkConfigEntry = ConfigEntry[TechmarkCoordinator]
 
@@ -45,8 +49,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: TechmarkConfigEntry) -> 
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     async_register_services(hass)
+    await _async_register_card(hass)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
+
+
+async def _async_register_card(hass: HomeAssistant) -> None:
+    """Serve the report card and load it on every dashboard.
+
+    Only the card's code is public; reports still go through the service.
+    """
+    if "frontend" not in hass.config.components or hass.data.get(CARD_URL):
+        return
+    from homeassistant.components.frontend import add_extra_js_url
+    from homeassistant.components.http import StaticPathConfig
+
+    hass.data[CARD_URL] = True  # a static path cannot be registered twice
+    card = Path(__file__).parent / "frontend" / "attendance-report-card.js"
+    await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(card), True)])
+    version = (await async_get_integration(hass, DOMAIN)).version
+    add_extra_js_url(hass, f"{CARD_URL}?v={version}")
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: TechmarkConfigEntry) -> bool:
@@ -67,8 +89,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     Stated explicitly because presence history is not recoverable afterwards:
     the camera keeps no copy of the derived records.
     """
-    from pathlib import Path
-
     from .const import DB_FILENAME
 
     path = Path(hass.config.path(DB_FILENAME))

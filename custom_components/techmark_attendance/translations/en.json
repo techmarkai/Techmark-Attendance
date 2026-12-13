@@ -101,10 +101,11 @@
   "services": {
     "generate_report": {
       "name": "Generate report",
-      "description": "Write an Excel report. Admin only.",
+      "description": "Write an Excel report. Available to every signed-in user.",
       "fields": {
         "kind": { "name": "Report", "description": "Which report to write." },
-        "date": { "name": "Date", "description": "Any date inside the period. Defaults to today." }
+        "date": { "name": "Date", "description": "Any date inside the period. Defaults to today." },
+        "include_file": { "name": "Include file", "description": "Return the workbook in the response (base64) so a dashboard can download it." }
       }
     },
     "export_presence": {

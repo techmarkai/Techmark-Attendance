@@ -1,6 +1,10 @@
 {
   "domain": "techmark_attendance",
   "name": "Techmark Attendance",
+  "after_dependencies": [
+    "frontend",
+    "http"
+  ],
   "codeowners": [
     "@techmarkai"
   ],
@@ -12,5 +16,5 @@
   "requirements": [
     "openpyxl==3.1.5"
   ],
-  "version": "0.4.0"
+  "version": "0.5.0"
 }
