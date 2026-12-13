@@ -583,7 +583,7 @@ class TechmarkCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             buckets.append(bucket)
         return buckets
 
-    async def async_counting_totals(self, first: Date, last: Date) -> dict[str, Any]:
+    async def async_stored_buckets(self, first: Date, last: Date) -> list[Any]:
         rows = await self.db(
             self.store.buckets_between,
             "hour",
@@ -599,7 +599,7 @@ class TechmarkCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         from .store import iter_demographics
 
         grouped = iter_demographics(demo_rows)
-        buckets = [
+        return [
             evaluate_bucket(
                 row["period"],
                 row["bucket_start"],
@@ -611,7 +611,9 @@ class TechmarkCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             for row in rows
         ]
-        totals = sum_buckets(buckets)
+
+    async def async_counting_totals(self, first: Date, last: Date) -> dict[str, Any]:
+        totals = sum_buckets(await self.async_stored_buckets(first, last))
         totals["classified"] = classified_total(totals["demographics"])
         return totals
 

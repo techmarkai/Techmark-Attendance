@@ -134,7 +134,8 @@ def async_register_services(hass: HomeAssistant) -> None:
                 _meta(coordinator, "Monthly Presence", f"{first} to {last}"),
             )
         else:  # camera_statistics
-            buckets = await coordinator._ingest_day(day)  # noqa: SLF001 - same package
+            await coordinator._ingest_day(day)  # noqa: SLF001 - same package
+            buckets = await coordinator.async_stored_buckets(day, day)
             totals = await coordinator.async_counting_totals(day, day)
             path = directory / f"camera-statistics-{day.isoformat()}.xlsx"
             await hass.async_add_executor_job(

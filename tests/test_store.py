@@ -311,6 +311,21 @@ def test_bucket_upsert_is_idempotent_and_updates_in_place(store):
     assert demo["2026-11-18T16:00:00"]["gender"]["male"] == 5
 
 
+@pytest.mark.parametrize("lost", [0, None])
+def test_bucket_is_not_overwritten_when_the_camera_lost_its_history(store, lost):
+    start = "2026-11-18T16:00:00"
+    store.upsert_bucket(
+        CountingBucket("hour", start, 41, 42, 37, 4, "valid", {"gender": {"male": 4}}), at("16:30")
+    )
+    store.upsert_bucket(
+        CountingBucket("hour", start, lost, lost, lost, lost, "valid", {"gender": {"male": 0}}), at("17:00")
+    )
+    window = ("hour", "2026-11-18T00:00:00", "2026-11-18T23:59:59")
+    row = store.buckets_between(*window)[0]
+    assert (row["enter"], row["exit"], row["duplicate_people"], row["unique_people"]) == (41, 42, 37, 4)
+    assert iter_demographics(store.demographics_between(*window))[start]["gender"]["male"] == 4
+
+
 def test_invalid_bucket_stores_null_unique_but_keeps_raw_counters(store):
     store.upsert_bucket(
         CountingBucket("hour", "2026-11-18T20:00:00", 5, 5, 9, None, "invalid", {}),

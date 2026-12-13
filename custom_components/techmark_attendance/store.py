@@ -359,9 +359,14 @@ class Store:
         self.conn.commit()
 
     def upsert_bucket(self, bucket: CountingBucket, retrieved_at: datetime) -> None:
-        """Store an authoritative bucket and its demographics."""
+        """Store an authoritative bucket and its demographics.
+
+        An hour's counters only ever grow, so a reply with lower or missing
+        ones means the camera lost its history. It must not replace what is
+        already stored: any user can request a report for a past date.
+        """
         with self.conn:
-            self.conn.execute(
+            written = self.conn.execute(
                 "INSERT INTO counting_buckets"
                 "(period, bucket_start, enter, exit, duplicate_people, unique_people,"
                 " validity, source, retrieved_at) VALUES(?,?,?,?,?,?,?,?,?)"
@@ -369,7 +374,12 @@ class Store:
                 "   enter=excluded.enter, exit=excluded.exit,"
                 "   duplicate_people=excluded.duplicate_people,"
                 "   unique_people=excluded.unique_people,"
-                "   validity=excluded.validity, retrieved_at=excluded.retrieved_at",
+                "   validity=excluded.validity, retrieved_at=excluded.retrieved_at"
+                " WHERE (excluded.enter IS NOT NULL OR counting_buckets.enter IS NULL)"
+                "   AND COALESCE(excluded.enter, 0) >= COALESCE(counting_buckets.enter, 0)"
+                "   AND COALESCE(excluded.exit, 0) >= COALESCE(counting_buckets.exit, 0)"
+                "   AND COALESCE(excluded.duplicate_people, 0)"
+                "       >= COALESCE(counting_buckets.duplicate_people, 0)",
                 (
                     bucket.period,
                     bucket.bucket_start,
@@ -381,7 +391,9 @@ class Store:
                     SOURCE_CAMERA_COUNTING,
                     retrieved_at.isoformat(),
                 ),
-            )
+            ).rowcount
+            if not written:
+                return
             rows = [
                 (bucket.period, bucket.bucket_start, category, value, int(count),
                  SOURCE_CAMERA_DEMOGRAPHICS)

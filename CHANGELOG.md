@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1 - 2026-12-13
+
+### Fixed
+
+- A camera that has lost its counting history can no longer overwrite stored
+  hourly counts with zeros or blanks when a report is requested for a past
+  date. The camera statistics report now lists the stored hours, so its rows
+  and totals always agree.
+
 ## 0.5.0 - 2026-12-13
 
 ### Added
