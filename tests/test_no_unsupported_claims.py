@@ -437,3 +437,9 @@ def test_the_record_id_is_not_read_as_the_operator_id() -> None:
     after_doc = key_fn.split('"""')[2] if key_fn.count('"""') >= 2 else key_fn
     assert "customHumanID" not in after_doc
     assert "human_id" not in after_doc
+
+
+def test_no_task_can_hold_up_home_assistant_startup():
+    """Startup waits for plain tasks; a loop started that way blocks automations."""
+    for path in sorted(COMPONENT.glob("*.py")):
+        assert "hass.async_create_task(" not in path.read_text(encoding="utf-8"), path.name

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2 - 2026-12-13
+
+### Fixed
+
+- Home Assistant waited five minutes for the stream watchdog on every restart,
+  and no automation ran until that timeout. The watchdog is now a background
+  task.
+
 ## 0.5.1 - 2026-12-13
 
 ### Fixed

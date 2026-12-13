@@ -297,7 +297,12 @@ class TechmarkCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         parser = MultipartParser()
         async with self.client.alert_stream() as chunks:
             await self._mark_connected()
-            watchdog = self.hass.async_create_task(self._watchdog())
+            # Background, not async_create_task: Home Assistant waits for ordinary
+            # tasks at startup, and this one never ends, so automations stayed
+            # off until the five-minute bootstrap timeout.
+            watchdog = self.entry.async_create_background_task(
+                self.hass, self._watchdog(), f"{DOMAIN}_watchdog"
+            )
             try:
                 async for chunk in chunks:
                     self._last_bytes = dt_util.now()
